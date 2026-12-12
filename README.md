@@ -14,11 +14,15 @@
 1. **O que você observou no Loki ao executar o Ataque 1 antes da correção?**
    Houve a geração de dois logs, um da aplicação com exposição de dado sensível (CPF e API_TOKEN) além destes o timestamp, level, channel, trace_id e event. E outro log de auditoria com dados de timestamp, level, channel, trace_id, actor (QUEM FEZ A OPERAÇÃO), action e outcome
 2. **Qual alteração foi aplicada em `observability/otel-collector-config.yaml`?**
-   <<PREENCHA_AQUI>>
+   Foi adicionado o processador transform/scrub_pii ao pipeline de logs
 3. **Após a correção, o `trace_id` e o canal de auditoria (`channel="audit"`) permaneceram preservados?**
-   <<PREENCHA_AQUI>>
-4. **Qual risco regulatório (LGPD / PCI-DSS Req. 10) essa correção evitou?**
-   <<PREENCHA_AQUI>>
+   Com a implemantação o trace_id e o canal de auditoria permaneceram intactos, mas foram mascaradorados os campos sensíveis CPF e API_TOKEN
+
+	![1797091467023](image/README/1797091467023.png)![1797091437495](image/README/1797091437495.png)
+
+
+1. **Qual risco regulatório (LGPD / PCI-DSS Req. 10) essa correção evitou?**
+   A ocultação do CPF e da API_TOKEN, ajuda a não expor dados sensíveis que ferem a LGPD ou que seja um ponto de vulnerabilidade para ataques hackers
 
 ---
 
@@ -58,7 +62,7 @@
 
 ## 5. Checklist Final Antes de Enviar o `.zip`
 
-- `[ ]` `observability/otel-collector-config.yaml` corrigido
+- `[ x ]` `observability/otel-collector-config.yaml` corrigido
 - `[ ]` `observability/alert-rules.yml` corrigido
 - `[ ]` `politicas/sbom_policy.rego` corrigido
 - `[ ]` `dist/dossie_compliance.json` e `dist/MANIFEST.sha256` gerados por `python politicas/gerar_dossie.py`

@@ -55,5 +55,5 @@ service:
       receivers: [otlp]
       # RODADA 1 (Chapéu Azul): o processador transform/scrub_pii está declarado acima,
       # mas foi esquecido fora deste pipeline! Inclua transform/scrub_pii entre memory_limiter e batch.
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/scrub_pii, batch]
       exporters: [otlphttp/loki]
