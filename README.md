@@ -31,12 +31,15 @@
 1. **Consulta TraceQL com prova negativa usada no Tempo para isolar o deploy sem SAST:**
 
    ```traceql
-   <<PREENCHA_AQUI>>
+   539c6e1fda4f5aec817de38ce9e6e145
    ```
-2. **`trace_id` infrator localizado na execução do Ataque 2:**
-   <<PREENCHA_AQUI>>
-3. **Quais valores foram corrigidos em `observability/alert-rules.yml` e por que alertas de compliance usam `for: 0m`?**
-   <<PREENCHA_AQUI>>
+2. **`trace_id` infrator localizado na execução do Ataque 2:
+3. **Esse é o mesmo ID do JSON da "Última Execução" e do log `channel="audit"` no Loki (`actor=hotfix-bot`, `action=deploy_without_sast`, `outcome=bypassed`), o que confirma a correlação entre os dois
+
+	![1797092801407](image/README/1797092801407.png)
+
+1. **Quais valores foram corrigidos em `observability/alert-rules.yml` e por que alertas de compliance usam `for: 0m`?**
+   Em alert-rules.yaml, o alerta ComplianceGateBypassed teve o limiar alterado de >50 para >0, o tempo de espera de 60m para 0m. Na configuração original, só dispararia após dezenas de bypasses; com `> 0`, qualquer deploy sem SAST já conta. O `for: 0m` faz o alerta ir direto a `FIRING`, sem 60 minutos de espera. Alertas de compliance usam `for: 0m` porque pular uma etapa obrigatória de segurança é uma violação que não depende de persistência: esperar daria uma janela para o deploy irregular passar sem resposta, o que contraria a Resolução CMN 4.893 e a ISO/IEC 27001, que exigem detecção e resposta tempestivas a incidentes.
 
 ---
 
