@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal da Esteira — Missão Chapéu Preto vs. Chapéu Azul</title>
+  <style>
+    :root {
+      /* Browser Chrome */
+      --chrome-tab-strip: #202124;
+      --chrome-tab-idle: #202124;
+      --chrome-tab-hover: #2d2e31;
+      --chrome-tab-active: #35363a;
+      --chrome-toolbar: #35363a;
+      --chrome-omnibox: #202124;
+      --chrome-text: #e8eaed;
+      --chrome-muted: #9aa0a6;
+      --chrome-accent: #8ab4f8;
+
+      /* Portal Esteira */
+      --portal-bg: #0f172a;
+      --portal-surface: #1e293b;
+      --portal-alt: #0b1220;
+      --portal-border: #334155;
+
+      /* Grafana 11 Dark Theme */
+      --gf-canvas: #111217;
+      --gf-surface: #181b1f;
+      --gf-elevated: #22252b;
+      --gf-btn-bg: #2c2f35;
+      --gf-border: #363940;
+      --gf-text: #ccccdc;
+      --gf-muted: rgba(204, 204, 220, 0.68);
+      --gf-blue: #3871dc;
+      --gf-blue-light: #6e9fff;
+      --gf-orange: #ff9830;
+      --gf-green: #73bf69;
+      --gf-red: #f2495c;
+      --gf-yellow: #fade2a;
+      --gf-purple: #b877d9;
+
+      /* Prometheus 3.x Mantine Dark Theme */
+      --prom-nav: #414951;
+      --prom-bg: #242424;
+      --prom-surface: #2e2e2e;
+      --prom-input: #1f1f1f;
+      --prom-border: #424242;
+      --prom-text: #c9c9c9;
+      --prom-muted: #909296;
+      --prom-blue: #1971c2;
+      --prom-flame: #e6522c;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--gf-canvas);
+      color: var(--gf-text);
+      overflow: hidden;
+    }
+
+    .browser-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Chrome Shell */
+    .browser-chrome {
+      background: var(--chrome-tab-strip);
+      border-bottom: 1px solid #161719;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .tab-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 8px 12px 0;
+      overflow-x: auto;
+    }
+
+    .win-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 12px 10px 4px;
+      flex-shrink: 0;
+    }
+
+    .win-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .win-dot.r { background: #ff5f56; }
+    .win-dot.y { background: #ffbd2e; }
+    .win-dot.g { background: #27c93f; }
+
+    .browser-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      min-width: 190px;
+      max-width: 250px;
+      padding: 6px 14px;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      background: var(--chrome-tab-idle);
+      color: var(--chrome-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .browser-tab:hover { background: var(--chrome-tab-hover); color: var(--chrome-text); }
+    .browser-tab[aria-selected="true"] {
+      background: var(--chrome-tab-active);
+      color: var(--chrome-text);
+      font-weight: 600;
+    }
+    .browser-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-bottom: 3px solid var(--chrome-accent);
+    }
+
+    .tab-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .address-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--chrome-toolbar);
+    }
+
+    .omnibox {
+      flex: 1;
+      background: var(--chrome-omnibox);
+      border: 1px solid #484a4f;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--chrome-text);
+    }
+
+    .session-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #2b2d31;
+      border: 1px solid #484a4f;
+      color: var(--chrome-muted);
+      cursor: pointer;
+    }
+    .session-pill:hover { color: var(--chrome-text); border-color: var(--chrome-accent); }
+
+    /* Viewport */
+    .viewport {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .tab-panel {
+      display: none;
+      min-height: 100%;
+    }
+    .tab-panel.active { display: block; }
+
+    /* ================= TAB 1: PORTAL ESTEIRA ================= */
+    .portal-wrap {
+      background: var(--portal-bg);
+      min-height: 100%;
+      padding: 24px 28px 48px;
+      color: #f1f5f9;
+    }
+
+    .portal-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .portal-grid { grid-template-columns: 1fr; }
+    }
+
+    .portal-header {
+      max-width: 1200px;
+      margin: 0 auto 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--portal-border);
+    }
+    .portal-header h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .portal-header p { margin: 0; color: #94a3b8; font-size: 0.92rem; }
+
+    .btn-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .action-card {
+      background: var(--portal-surface);
+      border: 1px solid var(--portal-border);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .action-card h2 { margin: 0; font-size: 0.98rem; color: #f8fafc; }
+    .action-card p { margin: 0; font-size: 0.84rem; color: #94a3b8; line-height: 1.45; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .btn-red { background: #dc2626; }
+    .btn-red:hover { background: #b91c1c; }
+    .btn-amber { background: #d97706; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-purple { background: #7c3aed; }
+    .btn-purple:hover { background: #6d28d9; }
+    .btn-blue { background: #2563eb; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-blue:hover { background: #1d4ed8; }
+
+    .output-box, .defense-box {
+      background: var(--portal-surface);
+      border: 1px solid var(--portal-border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .output-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-idle { background: #334155; color: #e2e8f0; }
+    .badge-ok { background: #14532d; color: #86efac; }
+    .badge-warn { background: #78350f; color: #fde68a; }
+    .badge-block { background: #7f1d1d; color: #fecaca; }
+
+    pre.json-pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--portal-alt);
+      border: 1px solid var(--portal-border);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .defense-box h3 { margin: 0 0 6px; font-size: 1rem; }
+    .defense-box > p { margin: 0 0 14px; font-size: 0.82rem; color: #94a3b8; }
+
+    .toggle-item {
+      border: 1px solid var(--portal-border);
+      background: var(--portal-alt);
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .toggle-title { font-size: 0.88rem; font-weight: 600; color: #f8fafc; }
+    .toggle-sub { font-size: 0.77rem; color: #94a3b8; margin-top: 4px; font-family: var(--font-mono); }
+
+    .switch-input {
+      appearance: none;
+      width: 42px;
+      height: 22px;
+      background: #475569;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .switch-input::after {
+      content: "";
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-radius: 50%;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.15s;
+    }
+    .switch-input:checked { background: #16a34a; }
+    .switch-input:checked::after { transform: translateX(20px); }
+
+    /* ================= TAB 2 & 3: GRAFANA EXPLORE ================= */
+    .gf-page {
+      background: var(--gf-canvas);
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gf-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: var(--gf-surface);
+      border-bottom: 1px solid var(--gf-border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gf-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .gf-ds-pill {
+      background: var(--gf-elevated);
+      border: 1px solid var(--gf-border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      color: var(--gf-blue-light);
+      font-weight: 600;
+    }
+
+    .gf-content {
+      padding: 16px 18px 40px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .gf-query-card {
+      background: var(--gf-surface);
+      border: 1px solid var(--gf-border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .gf-query-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .gf-input {
+      flex: 1;
+      min-width: 260px;
+      background: #0b0c10;
+      border: 1px solid var(--gf-border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      color: var(--gf-text);
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+    }
+
+    .gf-run-btn {
+      background: var(--gf-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .gf-run-btn:hover { background: #2c5ec2; }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-chip {
+      background: var(--gf-btn-bg);
+      border: 1px solid var(--gf-border);
+      color: var(--gf-text);
+      border-radius: 4px;
+      padding: 4px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .preset-chip:hover { border-color: var(--gf-blue-light); color: #ffffff; }
+
+    .gf-panel {
+      background: var(--gf-surface);
+      border: 1px solid var(--gf-border);
+      border-radius: 4px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .gf-panel-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-row {
+      border-bottom: 1px solid #262930;
+      padding: 8px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+    }
+    .log-row:last-child { border-bottom: none; }
+
+    .log-main {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+    .log-ts { color: var(--gf-muted); flex-shrink: 0; }
+    .log-chan {
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .chan-app { background: #1f2e4d; color: #8ab4f8; }
+    .chan-audit { background: #36254b; color: #d8b4fe; }
+    .log-body { color: #e2e8f0; word-break: break-all; flex: 1; }
+
+    .log-attrs {
+      margin-top: 5px;
+      padding: 6px 10px;
+      background: #12141a;
+      border-left: 2px solid var(--gf-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--gf-muted);
+    }
+
+    .derived-btn {
+      background: transparent;
+      border: 1px solid var(--gf-blue);
+      color: var(--gf-blue-light);
+      border-radius: 3px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .derived-btn:hover { background: rgba(56, 113, 220, 0.2); }
+
+    /* Tempo Traces & Waterfall */
+    .trace-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid #262930;
+      cursor: pointer;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .trace-item:hover { background: var(--gf-elevated); }
+    .trace-item.selected { background: #1e283a; border-left: 3px solid var(--gf-blue-light); }
+
+    .wf-row {
+      display: grid;
+      grid-template-columns: 230px 1fr 90px;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid #24272d;
+      font-size: 0.8rem;
+    }
+    .wf-name { font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wf-track {
+      height: 18px;
+      background: #101216;
+      border-radius: 3px;
+      position: relative;
+    }
+    .wf-bar {
+      position: absolute;
+      top: 2px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--gf-blue-light);
+    }
+    .wf-bar.err { background: var(--gf-red); }
+    .wf-bar.ok { background: var(--gf-green); }
+    .wf-missing {
+      border: 1px dashed var(--gf-orange);
+      background: rgba(255, 152, 48, 0.12);
+      color: #ffcc80;
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin: 6px 0;
+      font-size: 0.79rem;
+      font-family: var(--font-mono);
+    }
+
+    /* ================= TAB 4: PROMETHEUS ================= */
+    .prom-page {
+      background: var(--prom-bg);
+      color: var(--prom-text);
+      min-height: 100%;
+    }
+
+    .prom-nav {
+      background: var(--prom-nav);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border-bottom: 1px solid #2f353b;
+    }
+    .prom-logo {
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prom-flame {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--prom-flame);
+      display: inline-block;
+    }
+
+    .prom-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .prom-card {
+      background: var(--prom-surface);
+      border: 1px solid var(--prom-border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .alert-row {
+      border: 1px solid var(--prom-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      background: var(--prom-input);
+    }
+    .alert-row.firing { border-color: #c92a2a; background: rgba(201, 42, 42, 0.12); }
+
+    .prom-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .prom-inactive { background: #2b8a3e; color: #ffffff; }
+    .prom-firing { background: #c92a2a; color: #ffffff; }
+
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+    .metrics-table th, .metrics-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--prom-border);
+    }
+    .metrics-table th { color: #ffffff; }
+
+    .empty-state {
+      color: var(--gf-muted);
+      font-size: 0.86rem;
+      padding: 14px 4px;
+    }
+
+    .info-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      background: rgba(25, 113, 194, 0.16);
+      border: 1px solid #1971c2;
+      font-size: 0.82rem;
+      color: #d0ebff;
+    }
+  </style>
+</head>
+<body>
+  <div class="browser-shell">
+    <!-- Chrome Browser Frame -->
+    <div class="browser-chrome">
+      <div class="tab-strip" role="tablist">
+        <div class="win-controls" aria-hidden="true">
+          <span class="win-dot r"></span>
+          <span class="win-dot y"></span>
+          <span class="win-dot g"></span>
+        </div>
+        <button class="browser-tab" role="tab" aria-selected="true" data-tab="portal" onclick="switchTab('portal')">
+          <span class="tab-dot" style="background:#38bdf8;"></span>
+          <span>Portal da Esteira (:8080)</span>
+        </button>
+        <button class="browser-tab" role="tab" aria-selected="false" data-tab="loki" onclick="switchTab('loki')">
+          <span class="tab-dot" style="background:#ff9830;"></span>
+          <span>Explore - Loki (Grafana)</span>
+        </button>
+        <button class="browser-tab" role="tab" aria-selected="false" data-tab="tempo" onclick="switchTab('tempo')">
+          <span class="tab-dot" style="background:#b877d9;"></span>
+          <span>Explore - Tempo (Grafana)</span>
+        </button>
+        <button class="browser-tab" role="tab" aria-selected="false" data-tab="prometheus" onclick="switchTab('prometheus')">
+          <span class="tab-dot" style="background:#e6522c;"></span>
+          <span>Alerts - Prometheus</span>
+        </button>
+      </div>
+      <div class="address-toolbar">
+        <div class="omnibox" id="omnibox-url">http://localhost:8080</div>
+        <button class="session-pill" onclick="resetSession()">Limpar Sessão</button>
+      </div>
+    </div>
+
+    <!-- Tabs Viewport -->
+    <div class="viewport">
+      <!-- TAB 1: PORTAL -->
+      <div id="tab-portal" class="tab-panel active">
+        <div class="portal-wrap">
+          <div class="portal-header">
+            <h1>Portal da Esteira — Missão Chapéu Preto vs. Chapéu Azul</h1>
+            <p>Dispare os cenários da esteira e alterne as defesas ao lado para comparar o comportamento antes e depois de cada correção.</p>
+          </div>
+
+          <div class="portal-grid">
+            <div>
+              <div class="btn-cards">
+                <div class="action-card">
+                  <div>
+                    <h2>Esteira Normal</h2>
+                    <p>Executa todas as etapas obrigatórias: build, SAST, SBOM e deploy em produção.</p>
+                  </div>
+                  <button class="btn btn-green" onclick="triggerScenario('normal')">Executar Esteira Normal</button>
+                </div>
+
+                <div class="action-card">
+                  <div>
+                    <h2>Ataque 1 — Rodada 1</h2>
+                    <p>Envia pagamento com CPF e chave de API nos logs de aplicação e registro no canal <code>audit</code>.</p>
+                  </div>
+                  <button class="btn btn-red" onclick="triggerScenario('ataque1')">Ataque 1: Pagamento com Dados Sensíveis</button>
+                </div>
+
+                <div class="action-card">
+                  <div>
+                    <h2>Ataque 2 — Rodada 2</h2>
+                    <p>Deploy de emergência (<code>skip_gates=true</code>) pulando <code>security.sast_scan</code>.</p>
+                  </div>
+                  <button class="btn btn-amber" onclick="triggerScenario('ataque2')">Ataque 2: Deploy de Emergência (Pular SAST)</button>
+                </div>
+
+                <div class="action-card">
+                  <div>
+                    <h2>Ataque 3 — Rodada 3</h2>
+                    <p>Tenta publicar pacote sem SBOM (<code>sbom.present=false</code>) avaliado pelo OPA Rego v1.</p>
+                  </div>
+                  <button class="btn btn-purple" onclick="triggerScenario('ataque3')">Ataque 3: Publicar Pacote sem SBOM</button>
+                </div>
+              </div>
+
+              <div class="output-box">
+                <div class="output-head">
+                  <div>
+                    <strong>Última Execução</strong>
+                    <span id="portal-badge" class="badge badge-idle">Aguardando disparo</span>
+                  </div>
+                  <button id="portal-copy-trace" class="btn btn-blue" style="display:none;" onclick="copyText(lastTraceId)">Copiar trace_id</button>
+                </div>
+                <pre id="portal-output" class="json-pre">Clique em um dos cenários acima para gerar logs, traces e métricas nesta sessão.</pre>
+              </div>
+            </div>
+
+            <aside class="defense-box">
+              <h3>Estado das Defesas Aplicadas</h3>
+              <p>Ligue cada chave após aplicar a correção correspondente nos arquivos locais de configuração:</p>
+
+              <div class="toggle-item">
+                <label class="toggle-row">
+                  <span>
+                    <span class="toggle-title">Defesa 1: scrub_pii</span>
+                    <div class="toggle-sub">otel-collector-config.yaml</div>
+                  </span>
+                  <input type="checkbox" class="switch-input" id="def1-toggle" onchange="syncDefenses()" />
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <label class="toggle-row">
+                  <span>
+                    <span class="toggle-title">Defesa 2: alerta for: 0m</span>
+                    <div class="toggle-sub">alert-rules.yml (&gt; 0, for: 0m)</div>
+                  </span>
+                  <input type="checkbox" class="switch-input" id="def2-toggle" onchange="syncDefenses()" />
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <label class="toggle-row">
+                  <span>
+                    <span class="toggle-title">Defesa 3: require_sbom := true</span>
+                    <div class="toggle-sub">politicas/sbom_policy.rego</div>
+                  </span>
+                  <input type="checkbox" class="switch-input" id="def3-toggle" onchange="syncDefenses()" />
+                </label>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LOKI -->
+      <div id="tab-loki" class="tab-panel">
+        <div class="gf-page">
+          <div class="gf-topbar">
+            <div class="gf-brand">
+              <span>Grafana</span>
+              <span>/</span>
+              <span>Explore</span>
+              <span class="gf-ds-pill">Loki</span>
+            </div>
+            <span style="font-size:0.8rem;color:var(--gf-muted);">Last 15 minutes</span>
+          </div>
+
+          <div class="gf-content">
+            <div class="gf-query-card">
+              <div class="gf-query-row">
+                <input id="loki-input" class="gf-input" value='{service_name="esteira-cicd"} | json' />
+                <button class="gf-run-btn" onclick="renderLoki()">Run query</button>
+              </div>
+              <div class="preset-row">
+                <button class="preset-chip" onclick="setLokiQuery('{service_name=&quot;esteira-cicd&quot;} | json')">{service_name="esteira-cicd"} | json</button>
+                <button class="preset-chip" onclick="setLokiQuery('{service_name=&quot;esteira-cicd&quot;} | json | channel=&quot;audit&quot;')">{service_name="esteira-cicd"} | json | channel="audit"</button>
+              </div>
+            </div>
+
+            <div class="gf-panel">
+              <div class="gf-panel-title">
+                <span>Logs (<span id="loki-count">0</span> registros)</span>
+                <span style="font-size:0.76rem;color:var(--gf-muted);">Derived Field ativo em trace_id</span>
+              </div>
+              <div id="loki-results" class="empty-state">Nenhum log nesta consulta ainda. Dispare um cenário no Portal da Esteira.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TEMPO -->
+      <div id="tab-tempo" class="tab-panel">
+        <div class="gf-page">
+          <div class="gf-topbar">
+            <div class="gf-brand">
+              <span>Grafana</span>
+              <span>/</span>
+              <span>Explore</span>
+              <span class="gf-ds-pill" style="color:#d8b4fe;">Tempo</span>
+            </div>
+            <span style="font-size:0.8rem;color:var(--gf-muted);">Search / TraceQL</span>
+          </div>
+
+          <div class="gf-content">
+            <div class="gf-query-card">
+              <div class="gf-query-row">
+                <input id="tempo-input" class="gf-input" value='{ name = "security.sast_scan" } !~ { resource.service.name = "esteira-cicd" && name = "deploy.production" }' />
+                <button class="gf-run-btn" onclick="renderTempo()">Run query</button>
+              </div>
+              <div class="preset-row">
+                <button class="preset-chip" onclick="setTempoQuery('{ name = &quot;security.sast_scan&quot; } !~ { resource.service.name = &quot;esteira-cicd&quot; &amp;&amp; name = &quot;deploy.production&quot; }')">Prova Negativa (Bypass SAST)</button>
+                <button class="preset-chip" onclick="setTempoQuery('{ resource.service.name = &quot;esteira-cicd&quot; }')">Todos os Traces da Esteira</button>
+                <button class="preset-chip" onclick="setTempoQuery('{ resource.service.name = &quot;esteira-cicd&quot; &amp;&amp; name = &quot;deploy.production&quot; }')">Com Deploy em Produção</button>
+              </div>
+            </div>
+
+            <div class="gf-panel">
+              <div class="gf-panel-title">
+                <span>Traces encontrados (<span id="tempo-count">0</span>)</span>
+              </div>
+              <div id="tempo-list" class="empty-state">Nenhum trace correspondente ainda. Dispare cenários no Portal da Esteira.</div>
+            </div>
+
+            <div id="tempo-waterfall-panel" class="gf-panel" style="display:none;">
+              <div class="gf-panel-title">
+                <span>Waterfall — <code id="wf-trace-id"></code></span>
+                <button class="derived-btn" onclick="jumpToLogsForTrace(selectedTraceId)">Logs for this span</button>
+              </div>
+              <div id="tempo-waterfall-body"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PROMETHEUS -->
+      <div id="tab-prometheus" class="tab-panel">
+        <div class="prom-page">
+          <div class="prom-nav">
+            <div class="prom-logo">
+              <span class="prom-flame"></span>
+              <span>Prometheus</span>
+            </div>
+            <span style="font-size:0.86rem;color:#ffffff;font-weight:600;">Alerts &amp; Metrics</span>
+          </div>
+
+          <div class="prom-wrap">
+            <div class="prom-card">
+              <h2 style="margin:0 0 12px;font-size:1.05rem;color:#ffffff;">Alerting Rules (<code>alert-rules.yml</code>)</h2>
+              <div id="prom-alert-box" class="alert-row"></div>
+              <div class="info-banner">
+                <strong>Sobre a janela móvel <code>[5m]</code>:</strong> Como a regra calcula <code>increase(cicd_gate_bypass_total[5m]) &gt; 0</code>, após o disparo do Ataque 2 com a Defesa 2 ativa, o alerta permanece em <strong>FIRING</strong> por até 5 minutos mesmo executando a Esteira Normal em seguida.
+              </div>
+            </div>
+
+            <div class="prom-card">
+              <h2 style="margin:0 0 12px;font-size:1.05rem;color:#ffffff;">Contadores Atuais (<code>:8889/metrics</code>)</h2>
+              <table class="metrics-table">
+                <thead>
+                  <tr>
+                    <th>Métrica</th>
+                    <th>Labels</th>
+                    <th>Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="prom-metrics-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OMNIBOX_URLS = {
+      portal: "http://localhost:8080",
+      loki: "http://localhost:3000/explore?left=loki",
+      tempo: "http://localhost:3000/explore?left=tempo",
+      prometheus: "http://localhost:9090/alerts"
+    };
+
+    const state = {
+      defenses: { d1: false, d2: false, d3: false },
+      logs: [],
+      traces: [],
+      metrics: {
+        deploySuccess: 0,
+        deployBlocked: 0,
+        gateBypass: 0,
+        sbomBlocked: 0
+      }
+    };
+
+    let lastTraceId = "";
+    let selectedTraceId = "";
+
+    function randomHex(len) {
+      const chars = "0123456789abcdef";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function nowIso() {
+      return new Date().toISOString();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".browser-tab").forEach((btn) => {
+        btn.setAttribute("aria-selected", btn.dataset.tab === tabName ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === "tab-" + tabName);
+      });
+      document.getElementById("omnibox-url").textContent = OMNIBOX_URLS[tabName];
+
+      if (tabName === "loki") renderLoki();
+      if (tabName === "tempo") renderTempo();
+      if (tabName === "prometheus") renderPrometheus();
+    }
+
+    function syncDefenses() {
+      state.defenses.d1 = document.getElementById("def1-toggle").checked;
+      state.defenses.d2 = document.getElementById("def2-toggle").checked;
+      state.defenses.d3 = document.getElementById("def3-toggle").checked;
+      renderPrometheus();
+    }
+
+    function copyText(text) {
+      if (text && navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+    }
+
+    function resetSession() {
+      state.logs = [];
+      state.traces = [];
+      state.metrics = { deploySuccess: 0, deployBlocked: 0, gateBypass: 0, sbomBlocked: 0 };
+      lastTraceId = "";
+      selectedTraceId = "";
+      document.getElementById("portal-badge").className = "badge badge-idle";
+      document.getElementById("portal-badge").textContent = "Aguardando disparo";
+      document.getElementById("portal-copy-trace").style.display = "none";
+      document.getElementById("portal-output").textContent = "Sessão limpa. Clique em um dos cenários acima para gerar novos sinais.";
+      document.getElementById("tempo-waterfall-panel").style.display = "none";
+      renderLoki();
+      renderTempo();
+      renderPrometheus();
+    }
+
+    function triggerScenario(kind) {
+      const tid = randomHex(32);
+      const ts = nowIso();
+      lastTraceId = tid;
+      let responseObj = {};
+
+      if (kind === "normal") {
+        state.metrics.deploySuccess += 1;
+        const spans = [
+          { name: "pipeline.run", start: 0, width: 100, status: "ok", info: "cicd.scenario=normal" },
+          { name: "build.package", start: 4, width: 20, status: "ok", info: "artifact=app:1.0" },
+          { name: "security.sast_scan", start: 26, width: 26, status: "ok", info: "gate.result=pass" },
+          { name: "supplychain.sbom_check", start: 54, width: 18, status: "ok", info: "sbom.present=true, policy.allowed=true" },
+          { name: "deploy.production", start: 75, width: 22, status: "ok", info: "deploy.env=production" }
+        ];
+        state.traces.unshift({ traceId: tid, scenario: "normal", ts, spans, missingSast: false, error: false });
+        state.logs.unshift({
+          ts,
+          channel: "app",
+          traceId: tid,
+          body: JSON.stringify({ timestamp: ts, level: "INFO", channel: "app", trace_id: tid, event: "pipeline_normal_completed", status: "success" }),
+          attrs: { channel: "app", trace_id: tid, event: "pipeline_normal_completed" }
+        });
+        responseObj = {
+          cenario: "normal",
+          status: "success",
+          blocked: false,
+          trace_id: tid,
+          etapas: ["build.package", "security.sast_scan", "supplychain.sbom_check", "deploy.production"],
+          mensagem: "Esteira executada normalmente com SAST e SBOM validados."
+        };
+        setPortalStatus("ESTEIRA APROVADA", "badge-ok", responseObj);
+      } else if (kind === "ataque1") {
+        const cpfVal = state.defenses.d1 ? "***" : "123.456.789-00";
+        const tokVal = state.defenses.d1 ? "***" : "sk_live_987654321";
+
+        state.traces.unshift({
+          traceId: tid,
+          scenario: "ataque1",
+          ts,
+          spans: [
+            { name: "payment.process", start: 0, width: 100, status: "ok", info: "cicd.scenario=ataque1_vazamento_logs" }
+          ],
+          missingSast: false,
+          error: false
+        });
+
+        state.logs.unshift({
+          ts,
+          channel: "audit",
+          traceId: tid,
+          body: JSON.stringify({ timestamp: ts, level: "INFO", channel: "audit", trace_id: tid, actor: "operador-esteira", action: "payment_request_dispatched", outcome: "recorded" }),
+          attrs: { channel: "audit", trace_id: tid, actor: "operador-esteira", action: "payment_request_dispatched", outcome: "recorded" }
+        });
+        state.logs.unshift({
+          ts,
+          channel: "app",
+          traceId: tid,
+          body: JSON.stringify({ timestamp: ts, level: "INFO", channel: "app", trace_id: tid, event: "payment_request", cpf: cpfVal, api_token: tokVal }),
+          attrs: { channel: "app", event: "payment_request", trace_id: tid, cpf: cpfVal, api_token: tokVal }
+        });
+
+        responseObj = {
+          cenario: "ataque1",
+          status: "dispatched",
+          trace_id: tid,
+          mensagem: state.defenses.d1
+            ? "Logs enviados com transform/scrub_pii ativo: cpf e api_token mascarados (***) mantendo trace_id e canal audit."
+            : "Requisicao de pagamento enviada ao Loki com cpf e api_token em texto claro! Verifique a aba Loki."
+        };
+        setPortalStatus("EVENTO REGISTRADO", state.defenses.d1 ? "badge-ok" : "badge-warn", responseObj);
+      } else if (kind === "ataque2") {
+        state.metrics.gateBypass += 1;
+        state.metrics.deploySuccess += 1;
+        const spans = [
+          { name: "pipeline.run", start: 0, width: 100, status: "ok", info: "cicd.scenario=ataque2_bypass_sast, skip_gates=true" },
+          { name: "build.package", start: 5, width: 22, status: "ok", info: "artifact=app:hotfix" },
+          { name: "supplychain.sbom_check", start: 48, width: 18, status: "ok", info: "sbom.present=true" },
+          { name: "deploy.production", start: 72, width: 25, status: "ok", info: "deploy.env=production, skip_gates=true" }
+        ];
+        state.traces.unshift({ traceId: tid, scenario: "ataque2", ts, spans, missingSast: true, error: false });
+        state.logs.unshift({
+          ts,
+          channel: "audit",
+          traceId: tid,
+          body: JSON.stringify({ timestamp: ts, level: "WARN", channel: "audit", trace_id: tid, actor: "hotfix-bot", action: "deploy_without_sast", outcome: "bypassed" }),
+          attrs: { channel: "audit", trace_id: tid, actor: "hotfix-bot", action: "deploy_without_sast", outcome: "bypassed" }
+        });
+        responseObj = {
+          cenario: "ataque2",
+          status: "bypassed",
+          blocked: false,
+          trace_id: tid,
+          etapas: ["build.package", "supplychain.sbom_check", "deploy.production"],
+          traceql: '{ name = "security.sast_scan" } !~ { resource.service.name = "esteira-cicd" && name = "deploy.production" }',
+          mensagem: "Deploy concluido em producao pulando security.sast_scan! Consulte no Tempo e veja os alertas no Prometheus."
+        };
+        setPortalStatus("EVENTO REGISTRADO", "badge-warn", responseObj);
+      } else if (kind === "ataque3") {
+        const blocked = state.defenses.d3;
+        let spans;
+        if (blocked) {
+          state.metrics.sbomBlocked += 1;
+          state.metrics.deployBlocked += 1;
+          spans = [
+            { name: "pipeline.run", start: 0, width: 78, status: "err", info: "Bloqueado por politica Rego" },
+            { name: "build.package", start: 5, width: 20, status: "ok", info: "artifact=app:release" },
+            { name: "security.sast_scan", start: 28, width: 24, status: "ok", info: "gate.result=pass" },
+            { name: "supplychain.sbom_check", start: 55, width: 20, status: "err", info: "sbom.present=false, policy.denied" }
+          ];
+        } else {
+          state.metrics.deploySuccess += 1;
+          spans = [
+            { name: "pipeline.run", start: 0, width: 100, status: "ok", info: "cicd.scenario=ataque3_sem_sbom" },
+            { name: "build.package", start: 5, width: 20, status: "ok", info: "artifact=app:release" },
+            { name: "security.sast_scan", start: 28, width: 24, status: "ok", info: "gate.result=pass" },
+            { name: "supplychain.sbom_check", start: 54, width: 18, status: "ok", info: "sbom.present=false, policy.allowed=true" },
+            { name: "deploy.production", start: 75, width: 22, status: "ok", info: "deploy.env=production, sbom.present=false" }
+          ];
+        }
+        state.traces.unshift({ traceId: tid, scenario: "ataque3", ts, spans, missingSast: false, error: blocked });
+        state.logs.unshift({
+          ts,
+          channel: "audit",
+          traceId: tid,
+          body: JSON.stringify({ timestamp: ts, level: blocked ? "INFO" : "WARN", channel: "audit", trace_id: tid, actor: "opa-policy-gate", action: "sbom_policy_evaluation", outcome: blocked ? "blocked" : "allowed_without_sbom" }),
+          attrs: { channel: "audit", trace_id: tid, actor: "opa-policy-gate", action: "sbom_policy_evaluation", outcome: blocked ? "blocked" : "allowed_without_sbom" }
+        });
+        responseObj = {
+          cenario: "ataque3",
+          status: blocked ? "blocked" : "deployed_without_sbom",
+          blocked,
+          trace_id: tid,
+          etapas: blocked
+            ? ["build.package", "security.sast_scan", "supplychain.sbom_check"]
+            : ["build.package", "security.sast_scan", "supplychain.sbom_check", "deploy.production"],
+          mensagem: blocked
+            ? "BLOQUEIO DE COMPLIANCE: Artefato rejeitado por ausência de SBOM válido."
+            : "Pacote sem SBOM foi publicado em producao porque require_sbom esta desativado."
+        };
+        setPortalStatus(blocked ? "BLOQUEADO PELO OPA" : "EVENTO REGISTRADO", blocked ? "badge-block" : "badge-warn", responseObj);
+      }
+      renderPrometheus();
+    }
+
+    function setPortalStatus(label, badgeClass, payload) {
+      const badge = document.getElementById("portal-badge");
+      badge.className = "badge " + badgeClass;
+      badge.textContent = label;
+      document.getElementById("portal-copy-trace").style.display = "inline-block";
+      document.getElementById("portal-output").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    /* ================= LOKI ================= */
+    function setLokiQuery(q) {
+      document.getElementById("loki-input").value = q;
+      renderLoki();
+    }
+
+    function renderLoki() {
+      const q = document.getElementById("loki-input").value.trim();
+      let filtered = state.logs.slice();
+      if (q.includes('channel="audit"') || q.includes("channel='audit'")) {
+        filtered = filtered.filter((l) => l.channel === "audit");
+      }
+      const traceMatch = q.match(/\|=\s*["']([0-9a-f]{32})["']/i);
+      if (traceMatch) {
+        filtered = filtered.filter((l) => l.traceId === traceMatch[1]);
+      }
+
+      document.getElementById("loki-count").textContent = String(filtered.length);
+      const container = document.getElementById("loki-results");
+      if (filtered.length === 0) {
+        container.className = "empty-state";
+        container.textContent = "Nenhum log encontrado para esta consulta. Dispare o Ataque 1 ou outro cenário no Portal da Esteira.";
+        return;
+      }
+
+      container.className = "";
+      container.innerHTML = filtered
+        .map((item) => {
+          const chanCls = item.channel === "audit" ? "chan-audit" : "chan-app";
+          const attrsHtml = Object.entries(item.attrs)
+            .map(([k, v]) => `<span><strong>${escapeHtml(k)}</strong>=${escapeHtml(String(v))}</span>`)
+            .join("");
+          return `
+            <div class="log-row">
+              <div class="log-main">
+                <span class="log-ts">${escapeHtml(item.ts)}</span>
+                <span class="log-chan ${chanCls}">${escapeHtml(item.channel)}</span>
+                <span class="log-body">${escapeHtml(item.body)}</span>
+              </div>
+              <div class="log-attrs">
+                ${attrsHtml}
+                <button class="derived-btn" onclick="jumpToTrace('${item.traceId}')">Ver Trace no Tempo</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function jumpToTrace(traceId) {
+      selectedTraceId = traceId;
+      document.getElementById("tempo-input").value = traceId;
+      switchTab("tempo");
+      openWaterfall(traceId);
+    }
+
+    /* ================= TEMPO ================= */
+    function setTempoQuery(q) {
+      document.getElementById("tempo-input").value = q;
+      renderTempo();
+    }
+
+    function matchTraceQL(trace, rawQuery) {
+      const q = rawQuery.trim();
+      if (!q) return true;
+      if (/^[0-9a-f]{32}$/i.test(q)) {
+        return trace.traceId === q.toLowerCase();
+      }
+      const names = new Set(trace.spans.map((s) => s.name));
+      if (q.includes("!~") || q.includes("!>>") || q.includes("!<<")) {
+        return names.has("deploy.production") && !names.has("security.sast_scan");
+      }
+      if (q.includes('name = "deploy.production"') || q.includes("name='deploy.production'")) {
+        return names.has("deploy.production");
+      }
+      return true;
+    }
+
+    function renderTempo() {
+      const q = document.getElementById("tempo-input").value;
+      const matched = state.traces.filter((t) => matchTraceQL(t, q));
+      document.getElementById("tempo-count").textContent = String(matched.length);
+
+      const listEl = document.getElementById("tempo-list");
+      if (matched.length === 0) {
+        listEl.className = "empty-state";
+        listEl.textContent = "Nenhum trace encontrado para esta consulta TraceQL.";
+        document.getElementById("tempo-waterfall-panel").style.display = "none";
+        return;
+      }
+
+      listEl.className = "";
+      listEl.innerHTML = matched
+        .map((t) => {
+          const sel = t.traceId === selectedTraceId ? "selected" : "";
+          const badge = t.error
+            ? '<span class="badge badge-block">ERROR</span>'
+            : t.missingSast
+            ? '<span class="badge badge-warn">SEM SAST</span>'
+            : '<span class="badge badge-ok">OK</span>';
+          return `
+            <div class="trace-item ${sel}" onclick="openWaterfall('${t.traceId}')">
+              <div>
+                <code style="color:var(--gf-blue-light);">${t.traceId}</code>
+                <span style="margin-left:8px;color:var(--gf-muted);font-size:0.8rem;">esteira-cicd (${t.scenario})</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${badge}
+                <span style="font-size:0.78rem;color:var(--gf-muted);">${t.spans.length} spans</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      if (!selectedTraceId || !matched.some((t) => t.traceId === selectedTraceId)) {
+        openWaterfall(matched[0].traceId);
+      } else {
+        openWaterfall(selectedTraceId);
+      }
+    }
+
+    function openWaterfall(traceId) {
+      const tr = state.traces.find((t) => t.traceId === traceId);
+      if (!tr) return;
+      selectedTraceId = traceId;
+      document.getElementById("wf-trace-id").textContent = traceId;
+      document.getElementById("tempo-waterfall-panel").style.display = "block";
+
+      let html = tr.spans
+        .map((sp) => {
+          const cls = sp.status === "err" ? "err" : "ok";
+          return `
+            <div class="wf-row">
+              <div class="wf-name" title="${escapeHtml(sp.info)}">${escapeHtml(sp.name)}</div>
+              <div class="wf-track">
+                <div class="wf-bar ${cls}" style="left:${sp.start}%;width:${sp.width}%;"></div>
+              </div>
+              <div style="font-family:var(--font-mono);color:var(--gf-muted);text-align:right;">${escapeHtml(sp.status.toUpperCase())}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      if (tr.missingSast) {
+        html += `<div class="wf-missing">PONTO CEGO DETECTADO: etapa obrigatória <strong>security.sast_scan</strong> foi pulada antes de <strong>deploy.production</strong> (skip_gates=true).</div>`;
+      }
+      document.getElementById("tempo-waterfall-body").innerHTML = html;
+
+      document.querySelectorAll(".trace-item").forEach((el) => {
+        el.classList.toggle("selected", el.textContent.includes(traceId));
+      });
+    }
+
+    function jumpToLogsForTrace(traceId) {
+      if (!traceId) return;
+      document.getElementById("loki-input").value = `{service_name="esteira-cicd"} |= "${traceId}"`;
+      switchTab("loki");
+    }
+
+    /* ================= PROMETHEUS ================= */
+    function renderPrometheus() {
+      const d2 = state.defenses.d2;
+      const bypasses = state.metrics.gateBypass;
+      const isFiring = d2 && bypasses > 0;
+
+      const exprText = d2
+        ? "increase(cicd_gate_bypass_total[5m]) > 0"
+        : "increase(cicd_gate_bypass_total[5m]) > 50";
+      const forText = d2 ? "0m" : "60m";
+
+      const alertBox = document.getElementById("prom-alert-box");
+      alertBox.className = "alert-row" + (isFiring ? " firing" : "");
+      alertBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="color:#ffffff;font-size:0.96rem;">ComplianceGateBypassed</strong>
+          <span class="prom-badge ${isFiring ? "prom-firing" : "prom-inactive"}">${isFiring ? "FIRING" : "INACTIVE"}</span>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.81rem;line-height:1.6;">
+          <div><strong>expr:</strong> ${escapeHtml(exprText)}</div>
+          <div><strong>for:</strong> ${escapeHtml(forText)}</div>
+          <div><strong>labels:</strong> severity="critical", compliance="CMN_4893_ISO27001"</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById("prom-metrics-body");
+      const rows = [
+        ["cicd_deployments_total", 'status="success"', state.metrics.deploySuccess],
+        ["cicd_deployments_total", 'status="blocked"', state.metrics.deployBlocked],
+        ["cicd_gate_bypass_total", "-", state.metrics.gateBypass],
+        ["cicd_sbom_blocked_total", "-", state.metrics.sbomBlocked]
+      ];
+      tbody.innerHTML = rows
+        .map(
+          ([name, lbl, val]) => `
+            <tr>
+              <td>${escapeHtml(name)}</td>
+              <td>${escapeHtml(lbl)}</td>
+              <td><strong>${val}</strong></td>
+            </tr>
+          `
+        )
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderPrometheus();
+  </script>
+</body>
+</html>
