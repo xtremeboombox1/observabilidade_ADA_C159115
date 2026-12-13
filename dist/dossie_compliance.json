@@ -1,0 +1,62 @@
+{
+  "projeto": "Missao Chapeu Preto vs. Chapeu Azul",
+  "gerado_em_utc": "2026-12-13T18:05:57Z",
+  "modo_coleta": "offline_estatico",
+  "snapshot_stack": {
+    "esteira_app": "inacessivel",
+    "prometheus_alerts": []
+  },
+  "controles_verificados": {
+    "rodada_1_scrub_pii": {
+      "arquivo": "observabilidade/otel-collector-config.yaml",
+      "ativo": true,
+      "normas": [
+        "LGPD",
+        "PCI-DSS Req. 10"
+      ]
+    },
+    "rodada_2_alerta_bypass": {
+      "arquivo": "observabilidade/alert-rules.yml",
+      "ativo": true,
+      "normas": [
+        "CMN 4.893/2021",
+        "ISO/IEC 27001"
+      ]
+    },
+    "rodada_3_politica_sbom": {
+      "arquivo": "politicas/sbom_policy.rego",
+      "ativo": true,
+      "normas": [
+        "Supply Chain Security",
+        "CMN 4.893/2021",
+        "ISO/IEC 27001"
+      ]
+    }
+  },
+  "mapeamento_regulatorio": [
+    {
+      "controle": "Sanitizacao PII e token no Collector preservando canal audit",
+      "normas": [
+        "LGPD",
+        "PCI-DSS Req. 10"
+      ],
+      "status": "CONFORME"
+    },
+    {
+      "controle": "Deteccao de bypass de SAST e alerta imediato (for: 0m)",
+      "normas": [
+        "CMN 4.893/2021",
+        "ISO/IEC 27001"
+      ],
+      "status": "CONFORME"
+    },
+    {
+      "controle": "Bloqueio automatico de artefato sem SBOM em Rego v1",
+      "normas": [
+        "CMN 4.893/2021",
+        "ISO/IEC 27001"
+      ],
+      "status": "CONFORME"
+    }
+  ]
+}

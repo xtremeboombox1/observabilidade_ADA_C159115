@@ -1,0 +1,11 @@
+=== RESUMO DE ENTREGA — TRILHA 1 ===
+Data (UTC): 2026-12-13T18:06:03Z
+Status Geral: APROVADO PARA ENVIO
+
+[OK] Relatorio presente: Encontrado: TEMPLATE_RELATORIO.md
+[OK] Sem placeholders pendentes: Nenhum marcador pendente
+[OK] TraceQL com prova negativa: Consulta TraceQL registrada no relatorio
+[OK] Rodada 1 (otel-collector-config.yaml): transform/scrub_pii ativo em service.pipelines.logs
+[OK] Rodada 2 (alert-rules.yml): Alerta calibrado com > 0 e for: 0m
+[OK] Rodada 3 (sbom_policy.rego): require_sbom := true ativo em sbom_policy.rego
+[OK] Dossie e MANIFEST.sha256: Dossie e MANIFEST.sha256 integros (4 arquivos verificados)
